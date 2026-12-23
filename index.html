@@ -175,10 +175,11 @@ nav {
 .slide-tag::before { content:''; width:28px; height:0.5px; background:var(--gold); display:block; }
 .slide-title {
   font-family: var(--font-display);
-  font-size: clamp(36px, 5.5vw, 76px);
+  font-size: clamp(26px, 4.4vw, 64px);
   font-weight: 300; line-height: 1.18;
   color: #f5f2ed; letter-spacing: 0.01em;
-  margin-bottom: 20px; max-width: 640px;
+  margin-bottom: 20px; max-width: none;
+  white-space: nowrap; word-break: keep-all;
   opacity: 0; transform: translateY(20px);
   transition: opacity .8s .25s, transform .8s .25s;
 }
