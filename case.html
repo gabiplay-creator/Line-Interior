@@ -69,6 +69,26 @@ nav {
 }
 .nav-consult:hover { background: var(--gold); }
 
+/* ─── 공간 바로가기 탭 ─── */
+.space-tabs {
+  position: sticky; top: 64px; z-index: 90;
+  background: rgba(245,242,237,0.95); backdrop-filter: blur(12px);
+  border-bottom: 0.5px solid var(--border);
+}
+.space-tabs-inner {
+  max-width: 1400px; margin: 0 auto; padding: 0 48px;
+  display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; scrollbar-width: none;
+}
+.space-tabs-inner::-webkit-scrollbar { display: none; }
+.space-tab {
+  flex: 0 0 auto; padding: 14px 18px 12px; font-size: 15px; color: var(--gray);
+  text-decoration: none; letter-spacing: 0.04em; white-space: nowrap;
+  border-bottom: 2px solid transparent; transition: color .2s, border-color .2s;
+}
+.space-tab:hover { color: var(--black); }
+.space-tab.active { color: var(--black); font-weight: 500; border-bottom-color: var(--gold); }
+.space-tab .cnt { font-size: 11px; color: var(--gray-light); margin-left: 4px; }
+
 /* ─── 메인 레이아웃 ─── */
 .case-layout {
   display: grid;
@@ -87,6 +107,7 @@ nav {
 }
 .case-img-item {
   margin-bottom: 4px;
+  scroll-margin-top: 120px;
 }
 .case-img-photo {
   overflow: hidden; position: relative;
@@ -130,9 +151,9 @@ nav {
 
 /* ─── 우측: 정보 패널 (sticky) ─── */
 .case-info {
-  position: sticky; top: 64px;
+  position: sticky; top: 109px;
   padding: 40px 32px;
-  height: calc(100vh - 64px);
+  height: calc(100vh - 109px);
   overflow-y: auto;
   display: flex; flex-direction: column; gap: 0;
 }
@@ -243,6 +264,8 @@ nav {
 /* ─── RESPONSIVE ─── */
 @media (max-width: 900px) {
   nav { padding: 0 24px; }
+  .space-tabs-inner { padding: 0 16px; }
+  .space-tab { padding: 12px 12px 10px; font-size: 13px; }
   .case-layout { grid-template-columns: 1fr; }
   .case-info {
     position: static; height: auto;
@@ -272,6 +295,8 @@ nav {
   </a>
   <a href="index.html#contact" class="nav-consult">견적문의</a>
 </nav>
+
+<div class="space-tabs"><div class="space-tabs-inner" id="spaceTabs"></div></div>
 
 <div class="case-layout">
   <!-- 좌측: 이미지 -->
@@ -312,7 +337,8 @@ const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTJqltJid6HPB
 
 // URL에서 케이스 ID 읽기
 const params = new URLSearchParams(location.search);
-const CASE_ID = parseInt(params.get('id') || '1');
+let CASE_ID = parseInt(params.get('id') || '1');
+let ALL_CASES = [];
 
 let IMAGES = [];
 let zoomIdx = 0;
@@ -413,7 +439,31 @@ async function loadCase() {
     } catch(e2) { console.warn('시트 로드 실패'); }
   }
 
-  const caseData = cases.find(x => x.id === CASE_ID);
+  ALL_CASES = cases;
+  showCase(CASE_ID, false);
+}
+
+// ─── 공간 탭 렌더 ───
+function renderTabs() {
+  const el = document.getElementById('spaceTabs');
+  if (!el) return;
+  el.innerHTML = ALL_CASES.map(c => `<a href="case.html?id=${c.id}" class="space-tab ${c.id===CASE_ID?'active':''}" data-id="${c.id}">${c.name}<span class="cnt">${c.images.length}</span></a>`).join('');
+  el.querySelectorAll('.space-tab').forEach(a => a.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    const id = parseInt(a.dataset.id);
+    if (id !== CASE_ID) showCase(id, true);
+  }));
+  const act = el.querySelector('.space-tab.active');
+  if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+
+// ─── 케이스 표시 (탭 이동 시 새로고침 없이 전환) ───
+function showCase(id, push) {
+  CASE_ID = id;
+  if (push) history.pushState({ id }, '', 'case.html?id=' + id);
+  renderTabs();
+  const caseData = ALL_CASES.find(x => x.id === CASE_ID);
   if (!caseData) {
     document.getElementById('caseImages').innerHTML = `
       <div class="empty-state">
@@ -426,7 +476,13 @@ async function loadCase() {
   document.title = `${caseData.name} — LINE INTERIOR`;
   IMAGES = caseData.images.map(img => img.url);
   renderPage(caseData);
+  if (push) window.scrollTo({ top: 0 });
 }
+
+window.addEventListener('popstate', e => {
+  const id = (e.state && e.state.id) || parseInt(new URLSearchParams(location.search).get('id') || '1');
+  if (ALL_CASES.length) showCase(id, false);
+});
 
 // ─── 페이지 렌더 ───
 function renderPage(c) {
